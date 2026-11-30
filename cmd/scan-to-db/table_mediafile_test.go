@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"database/sql"
 	"path/filepath"
 	"strings"
@@ -145,5 +146,66 @@ func TestInsertMediaFilesMissingPath(t *testing.T) {
 		if err == nil || !strings.Contains(err.Error(), "missing a path") {
 			t.Fatalf("expected missing path error, got %v", err)
 		}
+	}
+}
+
+func TestInsertMediaFilesFilenameFallback(t *testing.T) {
+	db := newTestDB(t)
+	for _, create := range []func(*sql.DB) error{createTableArtist, createTableAlbum, createTableTrack, createTableMediaFile} {
+		if err := create(db); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dir := filepath.Join(t.TempDir(), "Artist", "Album")
+	tracks := []track.Track{
+		{Path: filepath.Join(dir, "song.yml"), TrackYamlFile: track.TrackYamlFile{
+			MediaFileData: []media_file.MediaFileData{{}},
+		}},
+		{Path: filepath.Join(dir, "other.yml"), TrackYamlFile: track.TrackYamlFile{
+			MediaFileData: []media_file.MediaFileData{{Path: utils.Pointer("song.flac")}},
+		}},
+	}
+	if err := insertTracks(db, tracks, nil); err != nil {
+		t.Fatal(err)
+	}
+	var files []media_file.MediaFileData
+	for _, name := range []string{"song.mp3", "song.ogg", "song.flac", "missing.mp3"} {
+		files = append(files, media_file.MediaFileData{
+			Path:  utils.Pointer(filepath.Join(dir, name)),
+			Title: utils.Pointer(""), Artist: utils.Pointer(""), AlbumArtist: utils.Pointer(""),
+			Album: utils.Pointer(""), Genre: utils.Pointer(""), Year: utils.Pointer(0),
+		})
+	}
+	files = append(files, media_file.MediaFileData{
+		Path:  utils.Pointer(filepath.Join(dir, "subdirectory", "song.mp3")),
+		Title: utils.Pointer(""), Artist: utils.Pointer(""), AlbumArtist: utils.Pointer(""),
+		Album: utils.Pointer(""), Genre: utils.Pointer(""), Year: utils.Pointer(0),
+	})
+	var logs bytes.Buffer
+	captureSlog(t, &logs)
+	if err := insertMediaFiles(db, files, tracks); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ file, track string }{
+		{"song.mp3", "song.yml"}, {"song.ogg", "song.yml"},
+		{"song.flac", "other.yml"}, {"missing.mp3", ""},
+		{filepath.Join("subdirectory", "song.mp3"), ""},
+	} {
+		var trackPath sql.NullString
+		err := db.QueryRow(`SELECT t.path FROM mediafile m LEFT JOIN track t ON t.id = m.trackid WHERE m.path = ?`,
+			filepath.Join(dir, tc.file)).Scan(&trackPath)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tc.track == "" {
+			if trackPath.Valid {
+				t.Errorf("%s unexpectedly matched %q", tc.file, trackPath.String)
+			}
+		} else if !trackPath.Valid || trackPath.String != filepath.Join(dir, tc.track) {
+			t.Errorf("%s matched %v, want %s", tc.file, trackPath, tc.track)
+		}
+	}
+	if !strings.Contains(logs.String(), "No track YAML matches media file path or filename") {
+		t.Errorf("missing warning for unlinked media file: %s", logs.String())
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"strings"
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
@@ -61,10 +62,20 @@ func insertMediaFile(db *sql.DB, path string, albumpath string, artistpath strin
 
 func insertMediaFiles(db *sql.DB, files []media_file.MediaFileData, tracks []track.Track) error {
 	trackPaths := make(map[string]string)
+	trackStems := make(map[string]string)
 	for _, t := range tracks {
+		trackPath, err := filepath.Abs(t.Path)
+		if err != nil {
+			return fmt.Errorf("resolve track path %s: %w", t.Path, err)
+		}
+		stem := strings.TrimSuffix(trackPath, filepath.Ext(trackPath))
+		if previous, ok := trackStems[stem]; ok && previous != t.Path {
+			return fmt.Errorf("track filename %s is shared by %s and %s", stem, previous, t.Path)
+		}
+		trackStems[stem] = t.Path
 		for _, mf := range t.TrackYamlFile.MediaFileData {
 			if mf.Path == nil || *mf.Path == "" {
-				slog.Warn("Media file metadata has no path and cannot be linked", "track_path", t.Path)
+				slog.Warn("Media file metadata has no path for explicit linking", "track_path", t.Path)
 				continue
 			}
 			path := *mf.Path
@@ -100,13 +111,17 @@ func insertMediaFiles(db *sql.DB, files []media_file.MediaFileData, tracks []tra
 			return err
 		}
 		var trackID sql.NullInt64
-		if trackPath, ok := trackPaths[path]; ok {
+		trackPath, ok := trackPaths[path]
+		if !ok {
+			trackPath, ok = trackStems[strings.TrimSuffix(path, filepath.Ext(path))]
+		}
+		if ok {
 			trackID, err = rowIDByPath(db, "track", trackPath)
 			if err != nil {
 				return err
 			}
 		} else {
-			slog.Warn("No track media file path matches; storing NULL track ID", "path", *mf.Path)
+			slog.Warn("No track YAML matches media file path or filename; storing NULL track ID", "path", *mf.Path)
 		}
 		if err := insertMediaFile(db, *mf.Path, albumPath, artistPath, *mf.Title, *mf.Artist,
 			*mf.AlbumArtist, *mf.Album, *mf.Genre, *mf.Year, mf.Size, mf.Format, mf.Duration, artistID, albumID, trackID); err != nil {

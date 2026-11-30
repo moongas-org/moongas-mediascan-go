@@ -280,11 +280,18 @@ func TestScanIntoDBWithoutArtistOrAlbumYaml(t *testing.T) {
 	if err := db.QueryRow("SELECT artistid, albumid, trackid FROM mediafile").Scan(&artistID, &albumID, &trackID); err != nil {
 		t.Fatal(err)
 	}
-	if !artistID.Valid || artistID.Int64 != fallbackArtistID || !albumID.Valid || albumID.Int64 != fallbackAlbumID || trackID.Valid {
-		t.Fatal("media file must link to the fallback artist and album, but not a track")
+	if !artistID.Valid || artistID.Int64 != fallbackArtistID || !albumID.Valid || albumID.Int64 != fallbackAlbumID || !trackID.Valid {
+		t.Fatal("media file must link to the fallback artist, album, and matching track")
 	}
-	if !strings.Contains(logs.String(), `level=WARN msg="No track media file path matches; storing NULL track ID"`) {
-		t.Errorf("missing warning for unlinked media file; captured logs:\n%s", logs.String())
+	var matchedTrackPath string
+	if err := db.QueryRow("SELECT path FROM track WHERE id = ?", trackID.Int64).Scan(&matchedTrackPath); err != nil {
+		t.Fatal(err)
+	}
+	if matchedTrackPath != filepath.Join(dir, "song.yml") {
+		t.Fatalf("matched track %q", matchedTrackPath)
+	}
+	if strings.Contains(logs.String(), `No track YAML matches media file path or filename`) {
+		t.Errorf("unexpected warning for linked media file; captured logs:\n%s", logs.String())
 	}
 	var albums int
 	if err := db.QueryRow("SELECT COUNT(*) FROM album").Scan(&albums); err != nil {

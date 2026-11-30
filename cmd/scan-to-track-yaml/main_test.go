@@ -1,14 +1,111 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"testing"
 
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/cli"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/utils"
 	"gopkg.in/yaml.v3"
 )
+
+func TestExistingTrackYAMLMediaFileData(t *testing.T) {
+	const trackData = `# retained comment
+trackData:
+  title: Song
+  artist: Artist
+  albumartist: Artist
+  album: Album
+  genre: Rock
+  year: 2001
+customField: keep
+`
+	for _, tc := range []struct {
+		name, suffix string
+		wantUpdate   bool
+	}{
+		{"missing", "", true},
+		{"null", "mediaFileData: null\n", true},
+		{"empty", "mediaFileData: []\n", true},
+		{"existing path", "mediaFileData:\n  - path: another.mp3\n", false},
+		{"fingerprint only", "mediaFileData:\n  - fpcalcData:\n      fingerprint: abc\n", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "song.yml")
+			original := []byte(trackData + tc.suffix)
+			if err := os.WriteFile(path, original, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			files := []media_file.MediaFileData{
+				{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))},
+				{Path: utils.Pointer(filepath.Join(dir, "song.flac"))},
+			}
+			if err := writeTrackYAMLFiles(files, cli.SkipExisting); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !tc.wantUpdate {
+				if !bytes.Equal(got, original) {
+					t.Fatalf("existing section changed:\n%s", got)
+				}
+				return
+			}
+			var data struct {
+				CustomField   string `yaml:"customField"`
+				MediaFileData []struct {
+					Path string `yaml:"path"`
+				} `yaml:"mediaFileData"`
+			}
+			if err := yaml.Unmarshal(got, &data); err != nil {
+				t.Fatal(err)
+			}
+			if data.CustomField != "keep" || !bytes.Contains(got, []byte("# retained comment")) ||
+				len(data.MediaFileData) != 1 || data.MediaFileData[0].Path != "song.mp3" {
+				t.Fatalf("unexpected updated YAML:\n%s", got)
+			}
+			info, err := os.Stat(path)
+			if err != nil || info.Mode().Perm() != 0o600 {
+				t.Fatalf("file permissions changed: %v, %v", info, err)
+			}
+			if err := writeTrackYAMLFiles(files, cli.SkipExisting); err != nil {
+				t.Fatal(err)
+			}
+			again, err := os.ReadFile(path)
+			if err != nil || !bytes.Equal(again, got) {
+				t.Fatalf("second scan changed YAML: %v\n%s", err, again)
+			}
+		})
+	}
+}
+
+func TestExistingTrackYAMLInvalid(t *testing.T) {
+	for _, data := range []string{"not a mapping", "trackData: {}\n", "trackData: [\n"} {
+		t.Run(data, func(t *testing.T) {
+			dir := t.TempDir()
+			path := filepath.Join(dir, "song.yml")
+			if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			err := writeTrackYAMLFiles([]media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, cli.SkipExisting)
+			if err == nil {
+				t.Fatal("expected invalid YAML error")
+			}
+			got, readErr := os.ReadFile(path)
+			if readErr != nil || string(got) != data {
+				t.Fatalf("invalid YAML was modified: %v\n%s", readErr, got)
+			}
+		})
+	}
+}
 
 func TestScanToTrackYAMLQuotesBooleanStrings(t *testing.T) {
 	if os.Getenv("SCAN_TO_TRACK_YAML_TEST_HELPER") == "1" {
@@ -63,8 +160,19 @@ func TestScanToTrackYAMLQuotesBooleanStrings(t *testing.T) {
 				t.Fatal(err)
 			}
 			root := doc.Content[0]
-			if len(root.Content) != 2 || root.Content[0].Value != "trackData" {
+			if len(root.Content) != 4 || root.Content[0].Value != "trackData" || root.Content[2].Value != "mediaFileData" {
 				t.Fatalf("unexpected YAML structure: %s", data)
+			}
+			var metadata struct {
+				MediaFileData []struct {
+					Path string `yaml:"path"`
+				} `yaml:"mediaFileData"`
+			}
+			if err := yaml.Unmarshal(data, &metadata); err != nil {
+				t.Fatal(err)
+			}
+			if len(metadata.MediaFileData) != 1 || metadata.MediaFileData[0].Path != fmt.Sprintf("%02d.mp3", i) {
+				t.Fatalf("unexpected mediaFileData: %s", data)
 			}
 			fields := root.Content[1]
 			if len(fields.Content) != 12 {

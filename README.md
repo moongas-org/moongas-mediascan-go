@@ -120,11 +120,15 @@ Scanning and insertion run in order: artist, album, track, trackstreaming,
 media files. Album and artist IDs are resolved by directory path, not metadata
 names or scan positions. `mediafile` also contains `artistid`, `albumid`, and
 `trackid`. Media files are still scanned with `ScanFiles`; their track IDs are
-matched through `TrackYamlFile.mediaFileData` paths. Relative paths in that list
-are resolved against the containing track YAML directory; absolute paths are
-used directly. Multiple media files may reference the same track.
+matched first through `TrackYamlFile.mediaFileData` paths. Relative paths in that
+list are resolved against the containing track YAML directory; absolute paths
+are used directly. If no explicit path matches, the scanner matches the media
+file to a track YAML in the same directory with the same filename stem,
+regardless of the media file extension. Explicit paths take precedence over
+filename matches. Multiple media files may reference the same track.
 Missing relationships are stored as `NULL` with a warning. Pathless entries
-(such as fingerprint-only metadata) cannot establish a media-file relationship.
+(such as fingerprint-only metadata) cannot establish an explicit relationship,
+but filename matching can still link the file.
 If two tracks claim the same media-file path, database generation fails explicitly.
 
 ## Usage
@@ -176,7 +180,12 @@ go run ./cmd/scan-to-db mediascan-config.yml mediascan.db
 [`cmd/scan-to-track-yaml`](./cmd/scan-to-track-yaml) creates a `.yml` file
 beside each scanned media file. String metadata that resembles a YAML 1.1 or
 1.2 boolean (such as `Yes`, `off`, or `true`) is quoted so it remains a string.
-Existing files are preserved by default; see the overwrite options above.
+New files include a `mediaFileData` entry with the media filename as a relative
+path. Existing files are preserved by default, except that a missing, null, or
+empty `mediaFileData` section is populated with that minimal entry. Existing
+nonempty sections are left unchanged, including fingerprint-only entries;
+additional files sharing the stem are associated by the database scanner's
+filename fallback. See the overwrite options above for replacing existing files.
 
 ```bash
 go run ./cmd/scan-to-track-yaml mediascan-config.yml [media-root] [--overwrite-existing|--overwrite-newer]
