@@ -6,9 +6,13 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"regexp"
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/album"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 )
+
+var albumDirectoryYear = regexp.MustCompile(`\s+\[[0-9]{4}\]$`)
 
 func createTableAlbum(db *sql.DB) error {
 	slog.Info("Creating album table")
@@ -30,7 +34,15 @@ func createTableAlbum(db *sql.DB) error {
 	return nil
 }
 
-func insertAlbums(db *sql.DB, albums []album.Album) error {
+func insertAlbums(db *sql.DB, albums []album.Album, tracks []track.Track) error {
+	firstTracks := make(map[string]track.Track)
+	for _, t := range tracks {
+		dir := filepath.Dir(t.Path)
+		first, ok := firstTracks[dir]
+		if !ok || filepath.Base(t.Path) < filepath.Base(first.Path) {
+			firstTracks[dir] = t
+		}
+	}
 	seen := make(map[string]bool)
 	for i, a := range albums {
 		if a.Path == "" {
@@ -44,7 +56,13 @@ func insertAlbums(db *sql.DB, albums []album.Album) error {
 		albumData := a.AlbumYamlFile.AlbumData
 		name := albumData.Name
 		if name == "" {
+			name = firstTracks[albumPath].TrackYamlFile.TrackData.Album
+		}
+		if name == "" {
 			name = filepath.Base(albumPath)
+			if stripped := albumDirectoryYear.ReplaceAllString(name, ""); stripped != "" {
+				name = stripped
+			}
 		}
 		genre := ""
 		if len(albumData.Genres) > 0 {

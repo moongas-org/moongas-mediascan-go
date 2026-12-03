@@ -9,6 +9,7 @@ import (
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/album"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/date"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 )
 
 func newAlbumTestDB(t *testing.T) *sql.DB {
@@ -39,7 +40,7 @@ func TestInsertAlbums(t *testing.T) {
 		{Path: path},
 		{Path: filepath.Join(artistPath, "Second")},
 	}
-	if err := insertAlbums(db, albums); err != nil {
+	if err := insertAlbums(db, albums, nil); err != nil {
 		t.Fatal(err)
 	}
 	var name, genre string
@@ -74,6 +75,25 @@ func TestInsertAlbums(t *testing.T) {
 	displayAlbums(db)
 }
 
+func TestInsertAlbumsSelectsFirstTrackByFilename(t *testing.T) {
+	db := newAlbumTestDB(t)
+	dir := filepath.Join(t.TempDir(), "Artist", "Directory [1983]")
+	tracks := []track.Track{
+		{Path: filepath.Join(dir, "02.yml"), TrackYamlFile: track.TrackYamlFile{TrackData: track.TrackData{Album: "Later"}}},
+		{Path: filepath.Join(dir, "01.yml"), TrackYamlFile: track.TrackYamlFile{TrackData: track.TrackData{Album: "First track"}}},
+	}
+	if err := insertAlbums(db, []album.Album{{Path: dir}}, tracks); err != nil {
+		t.Fatal(err)
+	}
+	var name string
+	if err := db.QueryRow("SELECT name FROM album WHERE path = ?", dir).Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	if name != "First track" {
+		t.Fatalf("name = %q, want First track", name)
+	}
+}
+
 func TestInsertAlbumsHasCover(t *testing.T) {
 	db := newAlbumTestDB(t)
 	root := t.TempDir()
@@ -97,7 +117,7 @@ func TestInsertAlbumsHasCover(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := insertAlbums(db, albums); err != nil {
+	if err := insertAlbums(db, albums, nil); err != nil {
 		t.Fatal(err)
 	}
 	for i, want := range []bool{true, true, false, false} {
@@ -113,7 +133,7 @@ func TestInsertAlbumsHasCover(t *testing.T) {
 
 func TestInsertAlbumsMissingArtist(t *testing.T) {
 	db := newAlbumTestDB(t)
-	if err := insertAlbums(db, []album.Album{{Path: "/missing/Album"}}); err != nil {
+	if err := insertAlbums(db, []album.Album{{Path: "/missing/Album"}}, nil); err != nil {
 		t.Fatal(err)
 	}
 	var id sql.NullInt64
@@ -128,11 +148,11 @@ func TestInsertAlbumsMissingArtist(t *testing.T) {
 
 func TestInsertAlbumsEmptyAndErrors(t *testing.T) {
 	db := newAlbumTestDB(t)
-	if err := insertAlbums(db, nil); err != nil {
+	if err := insertAlbums(db, nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	displayAlbums(db)
-	if err := insertAlbums(db, []album.Album{{}}); err == nil || !strings.Contains(err.Error(), "missing a path") {
+	if err := insertAlbums(db, []album.Album{{}}, nil); err == nil || !strings.Contains(err.Error(), "missing a path") {
 		t.Fatalf("expected missing path error, got %v", err)
 	}
 	if err := createTableAlbum(db); err == nil {
@@ -151,7 +171,7 @@ func TestInsertAlbumsEmptyAndErrors(t *testing.T) {
 	if _, err := db.Exec("DROP TABLE album"); err != nil {
 		t.Fatal(err)
 	}
-	if err := insertAlbums(db, []album.Album{{Path: "/missing/Album"}}); err == nil {
+	if err := insertAlbums(db, []album.Album{{Path: "/missing/Album"}}, nil); err == nil {
 		t.Fatal("expected insert error")
 	}
 }

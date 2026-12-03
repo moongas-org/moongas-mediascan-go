@@ -154,10 +154,10 @@ func scanIntoDB(sqliteDatabase *sql.DB, conf conf.MediascanConf) error {
 	}
 
 	albums := album_scanner.ScanAlbums(conf)
-	if err := insertAlbums(sqliteDatabase, albums); err != nil {
+	tracks := track_scanner.ScanTracks(conf)
+	if err := insertAlbums(sqliteDatabase, albums, tracks); err != nil {
 		return err
 	}
-	tracks := track_scanner.ScanTracks(conf)
 	if err := insertTracks(sqliteDatabase, tracks, conf.MediaExts); err != nil {
 		return err
 	}

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -211,8 +212,8 @@ mediaFileData:
 	last := -1
 	for _, phase := range []string{
 		"Scanning artist media dir", "Inserting artist record",
-		"Scanning album media dir", "Inserting album record",
-		"Scanning track media dir", "Inserting track record",
+		"Scanning album media dir", "Scanning track media dir",
+		"Inserting album record", "Inserting track record",
 		"Inserting track streaming record", "Scanning file media dir", "Inserting mediafile record",
 	} {
 		index := strings.Index(logs.String(), phase)
@@ -223,6 +224,71 @@ mediaFileData:
 	}
 	if strings.Count(logs.String(), "Scanning track media dir") != 1 {
 		t.Fatal("ScanTracks must run once")
+	}
+}
+
+func TestScanIntoDBAlbumNamePrecedence(t *testing.T) {
+	root := t.TempDir()
+	cases := []struct {
+		dir       string
+		albumYAML string
+		tracks    map[string]string
+		want      string
+		hasYAML   bool
+	}{
+		{
+			dir: "Regal Vigor [1983]",
+			tracks: map[string]string{
+				"02 - Later.yml":            "Later album",
+				"01 - Shivers, Shivers.yml": "Regal Vigor",
+			},
+			want: "Regal Vigor",
+		},
+		{dir: "Directory [2001]", albumYAML: "albumData:\n  name: Album YAML\n", tracks: map[string]string{"01.yml": "Track YAML"}, want: "Album YAML", hasYAML: true},
+		{dir: "Empty YAML [2002]", albumYAML: "albumData:\n  name: \"\"\n", tracks: map[string]string{"01.yml": "Track name"}, want: "Track name", hasYAML: true},
+		{dir: "Malformed YAML [2007]", albumYAML: "albumData: [", tracks: map[string]string{"01.yml": "Track name"}, want: "Track name", hasYAML: true},
+		{dir: "No tracks [2003]", want: "No tracks"},
+		{dir: "No year", want: "No year"},
+		{dir: "Not a year [abcd]", want: "Not a year [abcd]"},
+		{dir: "Year not suffix [2004] deluxe", want: "Year not suffix [2004] deluxe"},
+		{dir: "No space[2005]", want: "No space[2005]"},
+		{dir: "Empty first [2006]", tracks: map[string]string{"01.yml": "", "02.yml": "Later"}, want: "Empty first"},
+	}
+	for _, tc := range cases {
+		dir := filepath.Join(root, "Artist", tc.dir)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if tc.albumYAML != "" {
+			if err := os.WriteFile(filepath.Join(dir, "album.yml"), []byte(tc.albumYAML), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for filename, name := range tc.tracks {
+			content := "trackData:\n  title: Song\n  artist: Artist\n  albumartist: Artist\n  album: " +
+				strconv.Quote(name) + "\n  genre: Rock\n  year: 2001\n"
+			if err := os.WriteFile(filepath.Join(dir, filename), []byte(content), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	db := newTestDB(t)
+	if err := scanIntoDB(db, conf.MediascanConf{MediaDirs: []string{root}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range cases {
+		t.Run(tc.dir, func(t *testing.T) {
+			var name string
+			var hasYAML bool
+			err := db.QueryRow("SELECT name, hasalbumyaml FROM album WHERE path = ?", filepath.Join(root, "Artist", tc.dir)).
+				Scan(&name, &hasYAML)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name != tc.want || hasYAML != tc.hasYAML {
+				t.Fatalf("name=%q hasalbumyaml=%t; want %q, %t", name, hasYAML, tc.want, tc.hasYAML)
+			}
+		})
 	}
 }
 
@@ -267,7 +333,7 @@ func TestScanIntoDBWithoutArtistOrAlbumYaml(t *testing.T) {
 		Scan(&fallbackAlbumID, &name, &albumArtistID, &hasAlbumYaml); err != nil {
 		t.Fatal(err)
 	}
-	if name != "MissingAlbum" || albumArtistID != fallbackArtistID || hasAlbumYaml {
+	if name != "Album" || albumArtistID != fallbackArtistID || hasAlbumYaml {
 		t.Fatalf("unexpected fallback album: name=%q artistid=%d hasalbumyaml=%t", name, albumArtistID, hasAlbumYaml)
 	}
 	var artistID, albumID, trackID sql.NullInt64

@@ -84,9 +84,12 @@ an optional `albumData.genres` list of strings. The album table's `genre` column
 stores the first genre, or an empty string when the list is absent or empty.
 The `hasalbumyaml` boolean is true if `ScanAlbums` could read `album.yml`,
 and false if the file is missing, excluded, or unreadable. Malformed YAML is
-logged but still counts as readable. When no usable name is provided, the
-directory name is used. Tracks and media files can link to albums without YAML.
-Regenerate existing databases to add the column.
+logged but still counts as readable. When `albumData.name` is empty or
+unavailable, the album name comes from `trackData.album` in the first
+successfully parsed track YAML in filename order. If that name is empty or no
+track YAML is available, the directory name is used with a trailing
+space-delimited `[YYYY]` removed. Tracks and media files can link to albums
+without YAML. Regenerate existing databases to reflect these names.
 
 The `track` table contains `id`, `path`, `albumpath`, `artistpath`, `title`,
 `artist`, `albumartist`, `album`, `genre`, `year`, `artistid`, `albumid`,
@@ -116,8 +119,9 @@ path), `streamingservice`, and `streamingtrackid`. The table population uses
 only the service and streaming track ID, not the URL or API response.
 Tracks without streaming entries produce no `trackstreaming` rows.
 
-Scanning and insertion run in order: artist, album, track, trackstreaming,
-media files. Album and artist IDs are resolved by directory path, not metadata
+Artists and albums are scanned first, followed by a single track scan. Database
+insertion then runs in order: artist, album, track, trackstreaming, media files.
+Album and artist IDs are resolved by directory path, not metadata
 names or scan positions. `mediafile` also contains `artistid`, `albumid`, and
 `trackid`. Media files are still scanned with `ScanFiles`; their track IDs are
 matched first through `TrackYamlFile.mediaFileData` paths. Relative paths in that
