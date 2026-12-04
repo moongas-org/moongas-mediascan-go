@@ -25,12 +25,7 @@ func TestTrackYamlFileRoundTrip(t *testing.T) {
 			"acoustidData": {
 				"results": [{
 					"id": "result", "score": 0.98905593,
-					"recordings": [{
-						"id": "recording", "title": "Bingo Bango (radio mix)",
-						"length": 225493, "video": false, "disambiguation": "",
-						"firstReleaseDate": "2000-04-03",
-						"isrcs": ["GBBKS0000003", "GBBKS0000042"]
-					}, {"id": "minimal"}]
+					"recordings": ["recording", "minimal"]
 				}],
 				"status": "ok"
 			}
@@ -64,19 +59,8 @@ func TestTrackYamlFileRoundTrip(t *testing.T) {
 				t.Fatalf("unexpected partial media-file entry: %+v", media)
 			}
 			recordings := media.AcoustIDData.Results[0].Recordings
-			if len(recordings) != 2 {
+			if !reflect.DeepEqual(recordings, []string{"recording", "minimal"}) {
 				t.Fatalf("unexpected recordings: %+v", recordings)
-			}
-			full, minimal := recordings[0], recordings[1]
-			if full.Video == nil || *full.Video || full.Length == nil || *full.Length != 225493 ||
-				full.Title == nil || *full.Title != "Bingo Bango (radio mix)" ||
-				full.Disambiguation == nil || *full.Disambiguation != "" ||
-				full.FirstReleaseDate == nil || *full.FirstReleaseDate != "2000-04-03" {
-				t.Errorf("unexpected recording: %+v", full)
-			}
-			if minimal.Title != nil || minimal.Length != nil || minimal.Video != nil ||
-				minimal.Disambiguation != nil || minimal.FirstReleaseDate != nil || minimal.ISRCs != nil {
-				t.Errorf("expected absent optional fields: %+v", minimal)
 			}
 			out, err := codec.marshal(data)
 			if err != nil {

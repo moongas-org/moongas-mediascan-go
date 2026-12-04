@@ -242,12 +242,7 @@ mediaFileData:
       results:
         - id: example-acoustid-result
           recordings:
-            - id: example-musicbrainz-recording
-              title: Example Song
-              length: 263620
-              video: false
-              firstReleaseDate: "1985-06-01"
-              isrcs: [USSM10027739]
+            - example-musicbrainz-recording
           score: 0.98
       status: ok
 ```

@@ -179,20 +179,7 @@ func TestMediaFileDataFpCalcDataYaml(t *testing.T) {
 }
 
 func TestMediaFileDataAcoustIdDataYaml(t *testing.T) {
-	data := []byte(`acoustidData:
-  results:
-    - id: acoustid-123
-      recordings:
-        - id: recording-456
-          isrcs:
-            - USSM18500120
-            - GBARL8500001
-        - id: recording-789
-          isrcs:
-            - USSM10203456
-      score: 0.98
-  status: ok
-`)
+	data := []byte("acoustidData:\n  results:\n    - id: acoustid-123\n      recordings: [recording-456, recording-789]\n      score: 0.98\n  status: ok\n")
 
 	var mediaFileData mediafile.MediaFileData
 	if err := yaml.Unmarshal(data, &mediaFileData); err != nil {
@@ -208,18 +195,8 @@ func TestMediaFileDataAcoustIdDataYaml(t *testing.T) {
 	if result.ID != "acoustid-123" || result.Score != 0.98 || len(result.Recordings) != 2 {
 		t.Fatalf("unexpected AcoustID result: %#v", result)
 	}
-	if result.Recordings[0].ID != "recording-456" ||
-		result.Recordings[0].ISRCs == nil ||
-		len(*result.Recordings[0].ISRCs) != 2 ||
-		(*result.Recordings[0].ISRCs)[0] != "USSM18500120" ||
-		(*result.Recordings[0].ISRCs)[1] != "GBARL8500001" {
-		t.Errorf("unexpected first recording: %#v", result.Recordings[0])
-	}
-	if result.Recordings[1].ID != "recording-789" ||
-		result.Recordings[1].ISRCs == nil ||
-		len(*result.Recordings[1].ISRCs) != 1 ||
-		(*result.Recordings[1].ISRCs)[0] != "USSM10203456" {
-		t.Errorf("unexpected second recording: %#v", result.Recordings[1])
+	if !reflect.DeepEqual(result.Recordings, []string{"recording-456", "recording-789"}) {
+		t.Errorf("unexpected recordings: %#v", result.Recordings)
 	}
 
 	out, err := yaml.Marshal(mediaFileData)
@@ -230,11 +207,8 @@ func TestMediaFileDataAcoustIdDataYaml(t *testing.T) {
 		"acoustidData:",
 		"status: ok",
 		"id: acoustid-123",
-		"id: recording-456",
-		"USSM18500120",
-		"GBARL8500001",
-		"id: recording-789",
-		"USSM10203456",
+		"- recording-456",
+		"- recording-789",
 		"score: 0.98",
 	} {
 		if !strings.Contains(string(out), want) {

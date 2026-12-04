@@ -2,7 +2,6 @@ package mediafile
 
 import (
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/musicbrainz"
 	"gopkg.in/yaml.v3"
 )
 
@@ -14,9 +13,9 @@ type MediaFileAcoustIDData struct {
 
 // MediaFileAcoustIDResult contains an AcoustID match and its recordings.
 type MediaFileAcoustIDResult struct {
-	ID         string                             `yaml:"id" json:"id"`
-	Recordings []musicbrainz.MusicBrainzRecording `yaml:"recordings" json:"recordings"`
-	Score      float64                            `yaml:"score" json:"score"`
+	ID         string   `yaml:"id" json:"id"`
+	Recordings []string `yaml:"recordings" json:"recordings"`
+	Score      float64  `yaml:"score" json:"score"`
 }
 
 func (a *MediaFileAcoustIDData) UnmarshalJSON(data []byte) error {
