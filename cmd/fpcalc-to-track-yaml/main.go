@@ -13,8 +13,8 @@ import (
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/cli"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/logging"
-	media_file_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/media_files"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	media_file_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/mediafiles"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"gopkg.in/yaml.v3"
 )
 
@@ -113,26 +113,26 @@ func main() {
 	}
 }
 
-func trackYamlPath(mediaFile media_file.MediaFileData) string {
+func trackYamlPath(mediaFile mediafile.MediaFileData) string {
 	ext := filepath.Ext(*mediaFile.Path)
 	return filepath.Join(filepath.Dir(*mediaFile.Path), strings.TrimSuffix(filepath.Base(*mediaFile.Path), ext)+".yml")
 }
 
-func runFpcalc(mediaPath string) (media_file.MediaFileFpCalcData, error) {
+func runFpcalc(mediaPath string) (mediafile.MediaFileFpCalcData, error) {
 	output, err := exec.Command("fpcalc", "-json", mediaPath).CombinedOutput()
 	if err != nil {
-		return media_file.MediaFileFpCalcData{}, fmt.Errorf("fpcalc -json failed: %w: %s", err, strings.TrimSpace(string(output)))
+		return mediafile.MediaFileFpCalcData{}, fmt.Errorf("fpcalc -json failed: %w: %s", err, strings.TrimSpace(string(output)))
 	}
 
 	var result fpcalcOutput
 	if err := json.Unmarshal(output, &result); err != nil {
-		return media_file.MediaFileFpCalcData{}, fmt.Errorf("parse fpcalc JSON: %w", err)
+		return mediafile.MediaFileFpCalcData{}, fmt.Errorf("parse fpcalc JSON: %w", err)
 	}
 	if result.Duration == nil || result.Fingerprint == nil || *result.Fingerprint == "" {
-		return media_file.MediaFileFpCalcData{}, fmt.Errorf("fpcalc JSON is missing duration or fingerprint")
+		return mediafile.MediaFileFpCalcData{}, fmt.Errorf("fpcalc JSON is missing duration or fingerprint")
 	}
 
-	return media_file.MediaFileFpCalcData{
+	return mediafile.MediaFileFpCalcData{
 		Duration:    result.Duration,
 		Fingerprint: result.Fingerprint,
 	}, nil
@@ -162,7 +162,7 @@ func needsFpcalcData(data []byte) (bool, error) {
 	return true, nil
 }
 
-func updateTrackYamlFile(path string, original []byte, data media_file.MediaFileFpCalcData) (bool, error) {
+func updateTrackYamlFile(path string, original []byte, data mediafile.MediaFileFpCalcData) (bool, error) {
 	if data.Duration == nil || data.Fingerprint == nil || *data.Fingerprint == "" {
 		return false, fmt.Errorf("fpcalc data must include duration and fingerprint")
 	}

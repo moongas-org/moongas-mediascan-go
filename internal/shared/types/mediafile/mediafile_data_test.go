@@ -1,4 +1,4 @@
-package media_file
+package mediafile
 
 import (
 	"encoding/json"

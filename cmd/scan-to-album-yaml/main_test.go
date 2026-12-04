@@ -10,7 +10,7 @@ import (
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/cli"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/album"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/conf"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/utils"
 	"gopkg.in/yaml.v3"
@@ -18,7 +18,7 @@ import (
 
 func TestWriteAlbumYamlFiles(t *testing.T) {
 	first, second := t.TempDir(), t.TempDir()
-	files := []media_file.MediaFileData{
+	files := []mediafile.MediaFileData{
 		{Path: utils.Pointer(filepath.Join(first, "first.mp3")), Album: utils.Pointer("First album"), Year: utils.Pointer(1993)},
 		{Path: utils.Pointer(filepath.Join(second, "other.mp3")), Album: utils.Pointer("Other album"), Year: utils.Pointer(2000)},
 		{Path: utils.Pointer(filepath.Join(first, "later.mp3")), Album: utils.Pointer("Later tags"), Year: utils.Pointer(2020)},
@@ -65,7 +65,7 @@ func TestWriteAlbumYamlFilesPreservesExisting(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			files := []media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3")), Album: utils.Pointer("Replacement"), Year: utils.Pointer(2020)}}
+			files := []mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3")), Album: utils.Pointer("Replacement"), Year: utils.Pointer(2020)}}
 			if err := writeAlbumYamlFiles(files, nil, cli.SkipExisting); err != nil {
 				t.Fatal(err)
 			}
@@ -91,7 +91,7 @@ func TestWriteAlbumYamlFilesPreservesDanglingSymlink(t *testing.T) {
 	if err := os.Symlink(target, path); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeAlbumYamlFiles([]media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, nil, cli.SkipExisting); err != nil {
+	if err := writeAlbumYamlFiles([]mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, nil, cli.SkipExisting); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(target); !os.IsNotExist(err) {
@@ -105,7 +105,7 @@ func TestWriteAlbumYamlFilesOverwritesExisting(t *testing.T) {
 	if err := os.WriteFile(path, []byte("albumData:\n  name: Old name\n  explicitCover: true\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	files := []media_file.MediaFileData{{
+	files := []mediafile.MediaFileData{{
 		Path:  utils.Pointer(filepath.Join(dir, "song.mp3")),
 		Album: utils.Pointer("Replacement"), Year: utils.Pointer(2026), Genre: utils.Pointer("Rock"),
 	}}
@@ -139,7 +139,7 @@ func TestWriteAlbumYamlFilesOverwritePreservesFalseExplicitCover(t *testing.T) {
 	if err := os.WriteFile(path, []byte("albumData:\n  explicitCover: false\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	files := []media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}
+	files := []mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}
 	if err := writeAlbumYamlFiles(files, nil, cli.OverwriteExisting); err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestWriteAlbumYamlFilesOverwriteRejectsInvalidExistingYAML(t *testing.T) {
 		t.Fatal(err)
 	}
 	err := writeAlbumYamlFiles(
-		[]media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}},
+		[]mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}},
 		nil,
 		cli.OverwriteExisting,
 	)
@@ -194,7 +194,7 @@ func TestWriteAlbumYamlFilesEmpty(t *testing.T) {
 
 func TestWriteAlbumYamlFilesReportsCreateError(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "missing")
-	err := writeAlbumYamlFiles([]media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, nil, cli.SkipExisting)
+	err := writeAlbumYamlFiles([]mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, nil, cli.SkipExisting)
 	if err == nil || !strings.Contains(err.Error(), filepath.Join(dir, "album.yml")) {
 		t.Fatalf("expected create error with album.yml path, got %v", err)
 	}
@@ -202,7 +202,7 @@ func TestWriteAlbumYamlFilesReportsCreateError(t *testing.T) {
 
 func TestWriteAlbumYamlFilesRejectsMissingPath(t *testing.T) {
 	for _, path := range []*string{nil, utils.Pointer("")} {
-		err := writeAlbumYamlFiles([]media_file.MediaFileData{{Path: path}}, nil, cli.SkipExisting)
+		err := writeAlbumYamlFiles([]mediafile.MediaFileData{{Path: path}}, nil, cli.SkipExisting)
 		if err == nil || !strings.Contains(err.Error(), "missing a path") {
 			t.Fatalf("expected missing path error, got %v", err)
 		}
@@ -212,7 +212,7 @@ func TestWriteAlbumYamlFilesRejectsMissingPath(t *testing.T) {
 
 func TestWriteAlbumYamlFilesCollectsUniqueGenres(t *testing.T) {
 	first, second := t.TempDir(), t.TempDir()
-	files := []media_file.MediaFileData{
+	files := []mediafile.MediaFileData{
 		{Path: utils.Pointer(filepath.Join(first, "01.mp3")), Genre: utils.Pointer("Rock")},
 		{Path: utils.Pointer(filepath.Join(second, "01.mp3")), Genre: utils.Pointer("Jazz")},
 		{Path: utils.Pointer(filepath.Join(first, "02.mp3")), Genre: utils.Pointer("Zydeco")},
@@ -245,13 +245,13 @@ func TestWriteAlbumYamlFilesCollectsUniqueGenres(t *testing.T) {
 
 func TestWriteAlbumYamlFilesPrefersTrackYaml(t *testing.T) {
 	dir := t.TempDir()
-	media := func(name, genre string) media_file.MediaFileData {
-		return media_file.MediaFileData{
+	media := func(name, genre string) mediafile.MediaFileData {
+		return mediafile.MediaFileData{
 			Path: utils.Pointer(filepath.Join(dir, name)), Album: utils.Pointer("Media album"),
 			Year: utils.Pointer(2000), Genre: utils.Pointer(genre),
 		}
 	}
-	files := []media_file.MediaFileData{
+	files := []mediafile.MediaFileData{
 		media("01-media-only.mp3", "Rock"),
 		media("02-sidecar.mp3", "Wrong sidecar genre"),
 		media("03-renamed.mp3", "Wrong relative path genre"),
@@ -269,7 +269,7 @@ func TestWriteAlbumYamlFilesPrefersTrackYaml(t *testing.T) {
 			Path: filepath.Join(dir, "03-different-name.yml"),
 			TrackYamlFile: track.TrackYamlFile{
 				TrackData: track.TrackData{Album: "Later YAML album", Year: 2025, Genre: "Folk"},
-				MediaFileData: []media_file.MediaFileData{
+				MediaFileData: []mediafile.MediaFileData{
 					{Path: utils.Pointer("./03-renamed.mp3")},
 					{Path: utils.Pointer(filepath.Join(dir, "04-renamed.flac"))},
 				},

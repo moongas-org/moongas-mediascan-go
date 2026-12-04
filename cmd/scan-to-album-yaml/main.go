@@ -12,12 +12,12 @@ import (
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/cli"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/logging"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/media_files"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/mediafiles"
 	track_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/track"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/album"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/conf"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/date"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 	"gopkg.in/yaml.v3"
 )
@@ -55,10 +55,10 @@ func main() {
 }
 
 func scanToAlbumYaml(conf conf.MediascanConf, mode cli.OverwriteMode) error {
-	return writeAlbumYamlFiles(media_files.ScanFiles(conf), track_scanner.ScanTracks(conf), mode)
+	return writeAlbumYamlFiles(mediafiles.ScanFiles(conf), track_scanner.ScanTracks(conf), mode)
 }
 
-func writeAlbumYamlFiles(files []media_file.MediaFileData, tracks []track.Track, mode cli.OverwriteMode) error {
+func writeAlbumYamlFiles(files []mediafile.MediaFileData, tracks []track.Track, mode cli.OverwriteMode) error {
 	if mode != cli.SkipExisting && mode != cli.OverwriteExisting {
 		return fmt.Errorf("unsupported album YAML overwrite mode %d", mode)
 	}

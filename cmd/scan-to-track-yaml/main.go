@@ -11,8 +11,8 @@ import (
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/cli"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/logging"
-	media_file_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/media_files"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	media_file_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/mediafiles"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/utils"
 	"gopkg.in/yaml.v3"
@@ -48,7 +48,7 @@ func main() {
 	}
 }
 
-func writeTrackYAMLFiles(files []media_file.MediaFileData, overwriteMode cli.OverwriteMode) error {
+func writeTrackYAMLFiles(files []mediafile.MediaFileData, overwriteMode cli.OverwriteMode) error {
 	countCreated, countUpdated, countSkipped := 0, 0, 0
 	for _, m := range files {
 		if m.Path == nil || *m.Path == "" {
@@ -87,7 +87,7 @@ func writeTrackYAMLFiles(files []media_file.MediaFileData, overwriteMode cli.Ove
 				Genre:       *m.Genre,
 				Year:        *m.Year,
 			},
-			MediaFileData: []media_file.MediaFileData{{Path: utils.Pointer(filepath.Base(*m.Path))}},
+			MediaFileData: []mediafile.MediaFileData{{Path: utils.Pointer(filepath.Base(*m.Path))}},
 		}
 		yamlData, err := yaml.Marshal(&trackYaml)
 		if err != nil {
@@ -135,7 +135,7 @@ func addMissingMediaFileData(path string, data []byte, mediaName string) (bool, 
 		root.Content = append(root.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: "mediaFileData"}, sequence)
 	}
 	var entries yaml.Node
-	if err := entries.Encode([]media_file.MediaFileData{{Path: &mediaName}}); err != nil {
+	if err := entries.Encode([]mediafile.MediaFileData{{Path: &mediaName}}); err != nil {
 		return false, fmt.Errorf("encode media file data for %s: %w", path, err)
 	}
 	*sequence = entries

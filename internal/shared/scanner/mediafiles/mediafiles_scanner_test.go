@@ -1,4 +1,4 @@
-package media_files
+package mediafiles
 
 import (
 	"os"

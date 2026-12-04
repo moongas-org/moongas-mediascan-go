@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 )
 
@@ -60,7 +60,7 @@ func insertMediaFile(db *sql.DB, path string, albumpath string, artistpath strin
 	return nil
 }
 
-func insertMediaFiles(db *sql.DB, files []media_file.MediaFileData, tracks []track.Track) error {
+func insertMediaFiles(db *sql.DB, files []mediafile.MediaFileData, tracks []track.Track) error {
 	trackPaths := make(map[string]string)
 	trackStems := make(map[string]string)
 	for _, t := range tracks {

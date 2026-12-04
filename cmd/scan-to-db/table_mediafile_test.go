@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/utils"
 )
@@ -78,7 +78,7 @@ func TestInsertMediaFilesUsesActualRowIDs(t *testing.T) {
 	tracks := []track.Track{{
 		Path: "/music/Artist/Album/song.yml",
 		TrackYamlFile: track.TrackYamlFile{
-			MediaFileData: []media_file.MediaFileData{
+			MediaFileData: []mediafile.MediaFileData{
 				{Path: utils.Pointer("./audio.mp3")},
 				{},
 			},
@@ -87,7 +87,7 @@ func TestInsertMediaFilesUsesActualRowIDs(t *testing.T) {
 	if err := insertTracks(db, tracks, nil); err != nil {
 		t.Fatal(err)
 	}
-	files := []media_file.MediaFileData{{
+	files := []mediafile.MediaFileData{{
 		Path:  utils.Pointer("/music/Artist/Album/audio.mp3"),
 		Title: utils.Pointer("Song"), Artist: utils.Pointer("Artist"),
 		AlbumArtist: utils.Pointer("Artist"), Album: utils.Pointer("Album"),
@@ -128,10 +128,10 @@ func TestInsertMediaFilesRejectsConflictingTracks(t *testing.T) {
 	dir := t.TempDir()
 	tracks := []track.Track{
 		{Path: filepath.Join(dir, "first.yml"), TrackYamlFile: track.TrackYamlFile{
-			MediaFileData: []media_file.MediaFileData{{Path: utils.Pointer("song.mp3")}},
+			MediaFileData: []mediafile.MediaFileData{{Path: utils.Pointer("song.mp3")}},
 		}},
 		{Path: filepath.Join(dir, "second.yml"), TrackYamlFile: track.TrackYamlFile{
-			MediaFileData: []media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}},
+			MediaFileData: []mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}},
 		}},
 	}
 	err := insertMediaFiles(newTestDB(t), nil, tracks)
@@ -142,7 +142,7 @@ func TestInsertMediaFilesRejectsConflictingTracks(t *testing.T) {
 
 func TestInsertMediaFilesMissingPath(t *testing.T) {
 	for _, path := range []*string{nil, utils.Pointer("")} {
-		err := insertMediaFiles(newTestDB(t), []media_file.MediaFileData{{Path: path}}, nil)
+		err := insertMediaFiles(newTestDB(t), []mediafile.MediaFileData{{Path: path}}, nil)
 		if err == nil || !strings.Contains(err.Error(), "missing a path") {
 			t.Fatalf("expected missing path error, got %v", err)
 		}
@@ -159,24 +159,24 @@ func TestInsertMediaFilesFilenameFallback(t *testing.T) {
 	dir := filepath.Join(t.TempDir(), "Artist", "Album")
 	tracks := []track.Track{
 		{Path: filepath.Join(dir, "song.yml"), TrackYamlFile: track.TrackYamlFile{
-			MediaFileData: []media_file.MediaFileData{{}},
+			MediaFileData: []mediafile.MediaFileData{{}},
 		}},
 		{Path: filepath.Join(dir, "other.yml"), TrackYamlFile: track.TrackYamlFile{
-			MediaFileData: []media_file.MediaFileData{{Path: utils.Pointer("song.flac")}},
+			MediaFileData: []mediafile.MediaFileData{{Path: utils.Pointer("song.flac")}},
 		}},
 	}
 	if err := insertTracks(db, tracks, nil); err != nil {
 		t.Fatal(err)
 	}
-	var files []media_file.MediaFileData
+	var files []mediafile.MediaFileData
 	for _, name := range []string{"song.mp3", "song.ogg", "song.flac", "missing.mp3"} {
-		files = append(files, media_file.MediaFileData{
+		files = append(files, mediafile.MediaFileData{
 			Path:  utils.Pointer(filepath.Join(dir, name)),
 			Title: utils.Pointer(""), Artist: utils.Pointer(""), AlbumArtist: utils.Pointer(""),
 			Album: utils.Pointer(""), Genre: utils.Pointer(""), Year: utils.Pointer(0),
 		})
 	}
-	files = append(files, media_file.MediaFileData{
+	files = append(files, mediafile.MediaFileData{
 		Path:  utils.Pointer(filepath.Join(dir, "subdirectory", "song.mp3")),
 		Title: utils.Pointer(""), Artist: utils.Pointer(""), AlbumArtist: utils.Pointer(""),
 		Album: utils.Pointer(""), Genre: utils.Pointer(""), Year: utils.Pointer(0),

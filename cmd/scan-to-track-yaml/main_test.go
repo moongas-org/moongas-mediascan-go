@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/cli"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/utils"
 	"gopkg.in/yaml.v3"
 )
@@ -42,7 +42,7 @@ customField: keep
 			if err := os.WriteFile(path, original, 0o600); err != nil {
 				t.Fatal(err)
 			}
-			files := []media_file.MediaFileData{
+			files := []mediafile.MediaFileData{
 				{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))},
 				{Path: utils.Pointer(filepath.Join(dir, "song.flac"))},
 			}
@@ -95,7 +95,7 @@ func TestExistingTrackYAMLInvalid(t *testing.T) {
 			if err := os.WriteFile(path, []byte(data), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			err := writeTrackYAMLFiles([]media_file.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, cli.SkipExisting)
+			err := writeTrackYAMLFiles([]mediafile.MediaFileData{{Path: utils.Pointer(filepath.Join(dir, "song.mp3"))}}, cli.SkipExisting)
 			if err == nil {
 				t.Fatal("expected invalid YAML error")
 			}

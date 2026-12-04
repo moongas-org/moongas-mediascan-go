@@ -5,7 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/musicbrainz"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track/streaming"
 	"gopkg.in/yaml.v3"
@@ -39,15 +40,19 @@ func TestRequiredFields(t *testing.T) {
 			[]string{"streamingService", "trackUrl", "trackId", "apiData"},
 		},
 		{
-			"AcoustID response", func() any { return &media_file.MediaFileAcoustIDData{} },
+			"AcoustID response", func() any { return &mediafile.MediaFileAcoustIDData{} },
 			`{"results":[],"status":""}`, []string{"results", "status"},
 		},
 		{
-			"AcoustID result", func() any { return &media_file.MediaFileAcoustIDResult{} },
+			"AcoustID result", func() any { return &mediafile.MediaFileAcoustIDResult{} },
 			`{"id":"","recordings":[],"score":0}`, []string{"id", "recordings", "score"},
 		},
 		{
-			"AcoustID recording", func() any { return &media_file.MediaFileAcoustIDRecording{} },
+			"MusicBrainz data", func() any { return &musicbrainz.MusicBrainzData{} },
+			`{"recordings":[]}`, []string{"recordings"},
+		},
+		{
+			"MusicBrainz recording", func() any { return &musicbrainz.MusicBrainzRecording{} },
 			`{"id":""}`, []string{"id"},
 		},
 	}
@@ -111,6 +116,8 @@ func TestRequiredFieldsInNestedData(t *testing.T) {
 		`{"streamingData":[{"trackUrl":"","trackId":"","apiData":null}]}`,
 		`{"acoustidData":{"results":[{"id":"x","score":0}],"status":"ok"}}`,
 		`{"acoustidData":{"results":[{"id":"x","score":0,"recordings":[{}]}],"status":"ok"}}`,
+		`{"trackIdData":{"musicBrainzData":{}}}`,
+		`{"trackIdData":{"musicBrainzData":{"recordings":[{}]}}}`,
 	} {
 		for _, unmarshal := range []func([]byte, any) error{json.Unmarshal, yaml.Unmarshal} {
 			var target any
@@ -119,8 +126,10 @@ func TestRequiredFieldsInNestedData(t *testing.T) {
 				target = &track.TrackYamlFile{}
 			case strings.Contains(input, "streamingData"):
 				target = &track.TrackIDData{}
+			case strings.Contains(input, "musicBrainzData"):
+				target = &track.TrackYamlFile{}
 			default:
-				target = &media_file.MediaFileData{}
+				target = &mediafile.MediaFileData{}
 			}
 			if err := unmarshal([]byte(input), target); err == nil {
 				t.Errorf("expected nested required-field error for %s", input)

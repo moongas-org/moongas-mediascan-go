@@ -20,7 +20,7 @@ import (
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/logging"
 	album_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/album"
 	artist_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/artist"
-	media_file_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/media_files"
+	media_file_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/mediafiles"
 	track_scanner "github.com/moongas-org/moongas-mediascan-go/internal/shared/scanner/track"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/conf"
 )

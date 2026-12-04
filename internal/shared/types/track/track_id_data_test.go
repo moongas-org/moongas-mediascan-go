@@ -6,7 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/musicbrainz"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/track/streaming"
 	"gopkg.in/yaml.v3"
 )
@@ -87,6 +88,45 @@ func TestTrackIDDataStreamingDataJSON(t *testing.T) {
 	}
 }
 
+func TestTrackIDDataMusicBrainzDataRoundTrip(t *testing.T) {
+	for _, codec := range []struct {
+		name      string
+		marshal   func(any) ([]byte, error)
+		unmarshal func([]byte, any) error
+	}{
+		{"JSON", json.Marshal, json.Unmarshal},
+		{"YAML", yaml.Marshal, yaml.Unmarshal},
+	} {
+		t.Run(codec.name, func(t *testing.T) {
+			title := "Example"
+			releaseDate := "1985-01-01"
+			isrcs := []string{"USSM18500120"}
+			want := TrackIDData{
+				MusicBrainzData: &musicbrainz.MusicBrainzData{
+					Recordings: []musicbrainz.MusicBrainzRecording{{
+						ID: "recording-456", Title: &title,
+						FirstReleaseDate: &releaseDate, ISRCs: &isrcs,
+					}},
+				},
+			}
+			out, err := codec.marshal(want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got TrackIDData
+			if err := codec.unmarshal(out, &got); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Errorf("round trip changed MusicBrainz data: got %+v, want %+v", got, want)
+			}
+			if !strings.Contains(string(out), "musicBrainzData") {
+				t.Errorf("missing musicBrainzData field in %s", out)
+			}
+		})
+	}
+}
+
 func TestTrackIDDataOmitsEmptyStreamingData(t *testing.T) {
 	for _, entries := range [][]streaming.StreamingData[any]{nil, {}} {
 		data := TrackIDData{StreamingData: entries}
@@ -113,7 +153,7 @@ func TestMediaFileDataFpCalcDataYaml(t *testing.T) {
   fingerprint: abc123
 `)
 
-	var mediaFileData media_file.MediaFileData
+	var mediaFileData mediafile.MediaFileData
 	if err := yaml.Unmarshal(data, &mediaFileData); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}
@@ -154,7 +194,7 @@ func TestMediaFileDataAcoustIdDataYaml(t *testing.T) {
   status: ok
 `)
 
-	var mediaFileData media_file.MediaFileData
+	var mediaFileData mediafile.MediaFileData
 	if err := yaml.Unmarshal(data, &mediaFileData); err != nil {
 		t.Fatalf("unmarshal: %v", err)
 	}

@@ -1,7 +1,8 @@
-package media_file
+package mediafile
 
 import (
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/musicbrainz"
 	"gopkg.in/yaml.v3"
 )
 
@@ -13,20 +14,9 @@ type MediaFileAcoustIDData struct {
 
 // MediaFileAcoustIDResult contains an AcoustID match and its recordings.
 type MediaFileAcoustIDResult struct {
-	ID         string                       `yaml:"id" json:"id"`
-	Recordings []MediaFileAcoustIDRecording `yaml:"recordings" json:"recordings"`
-	Score      float64                      `yaml:"score" json:"score"`
-}
-
-// MediaFileAcoustIDRecording identifies a recording associated with an AcoustID match.
-type MediaFileAcoustIDRecording struct {
-	ID               string    `yaml:"id" json:"id"`
-	Title            *string   `yaml:"title,omitempty" json:"title,omitempty"`
-	Length           *int      `yaml:"length,omitempty" json:"length,omitempty"`
-	Video            *bool     `yaml:"video,omitempty" json:"video,omitempty"`
-	Disambiguation   *string   `yaml:"disambiguation,omitempty" json:"disambiguation,omitempty"`
-	FirstReleaseDate *string   `yaml:"firstReleaseDate,omitempty" json:"firstReleaseDate,omitempty"`
-	ISRCs            *[]string `yaml:"isrcs,omitempty" json:"isrcs,omitempty"`
+	ID         string                             `yaml:"id" json:"id"`
+	Recordings []musicbrainz.MusicBrainzRecording `yaml:"recordings" json:"recordings"`
+	Score      float64                            `yaml:"score" json:"score"`
 }
 
 func (a *MediaFileAcoustIDData) UnmarshalJSON(data []byte) error {
@@ -66,25 +56,5 @@ func (a *MediaFileAcoustIDResult) UnmarshalYAML(node *yaml.Node) error {
 		return err
 	}
 	*a = MediaFileAcoustIDResult(decoded)
-	return nil
-}
-
-func (a *MediaFileAcoustIDRecording) UnmarshalJSON(data []byte) error {
-	type acoustIDRecording MediaFileAcoustIDRecording
-	var decoded acoustIDRecording
-	if err := types.DecodeRequiredJSON(data, &decoded, "id"); err != nil {
-		return err
-	}
-	*a = MediaFileAcoustIDRecording(decoded)
-	return nil
-}
-
-func (a *MediaFileAcoustIDRecording) UnmarshalYAML(node *yaml.Node) error {
-	type acoustIDRecording MediaFileAcoustIDRecording
-	var decoded acoustIDRecording
-	if err := types.DecodeRequiredYAML(node, &decoded, "id"); err != nil {
-		return err
-	}
-	*a = MediaFileAcoustIDRecording(decoded)
 	return nil
 }

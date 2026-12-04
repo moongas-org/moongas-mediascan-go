@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"gopkg.in/yaml.v3"
 )
 
@@ -23,7 +23,7 @@ func TestRunFpcalcOutputParsing(t *testing.T) {
 
 func TestTrackYamlPathUsesMediaFileDirectory(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "Artist", "Album", "song.mp3")
-	got := trackYamlPath(media_file.MediaFileData{Path: &path})
+	got := trackYamlPath(mediafile.MediaFileData{Path: &path})
 	want := filepath.Join(filepath.Dir(path), "song.yml")
 	if got != want {
 		t.Fatalf("track YAML path = %q, want %q", got, want)
@@ -105,7 +105,7 @@ mediaFileData:
 
 	duration := 12.5
 	fingerprint := "new-fingerprint"
-	updated, err := updateTrackYamlFile(path, original, media_file.MediaFileFpCalcData{
+	updated, err := updateTrackYamlFile(path, original, mediafile.MediaFileFpCalcData{
 		Duration:    &duration,
 		Fingerprint: &fingerprint,
 	})
@@ -142,7 +142,7 @@ mediaFileData:
 		t.Fatal("updated YAML is still missing fpcalc data")
 	}
 	var typed struct {
-		MediaFileData []media_file.MediaFileData `yaml:"mediaFileData"`
+		MediaFileData []mediafile.MediaFileData `yaml:"mediaFileData"`
 	}
 	if err := yaml.Unmarshal(updatedYaml, &typed); err != nil {
 		t.Fatal(err)
@@ -171,7 +171,7 @@ mediaFileData:
 
 	duration := 2.25
 	fingerprint := "replacement"
-	updated, err := updateTrackYamlFile(path, original, media_file.MediaFileFpCalcData{
+	updated, err := updateTrackYamlFile(path, original, mediafile.MediaFileFpCalcData{
 		Duration:    &duration,
 		Fingerprint: &fingerprint,
 	})
@@ -207,7 +207,7 @@ func TestUpdateTrackYamlFileDoesNotWriteWhenUnchanged(t *testing.T) {
 
 	duration := 12.5
 	fingerprint := "abc"
-	result := media_file.MediaFileFpCalcData{Duration: &duration, Fingerprint: &fingerprint}
+	result := mediafile.MediaFileFpCalcData{Duration: &duration, Fingerprint: &fingerprint}
 	if _, err := updateTrackYamlFile(path, original, result); err != nil {
 		t.Fatal(err)
 	}
@@ -241,7 +241,7 @@ func TestFpcalcRejectsInvalidMediaFileData(t *testing.T) {
 				t.Fatal("expected schema validation error")
 			}
 			path := filepath.Join(t.TempDir(), "song.yml")
-			if _, err := updateTrackYamlFile(path, []byte(input), media_file.MediaFileFpCalcData{
+			if _, err := updateTrackYamlFile(path, []byte(input), mediafile.MediaFileFpCalcData{
 				Duration: &duration, Fingerprint: &fingerprint,
 			}); err == nil {
 				t.Fatal("expected schema validation error during update")
@@ -267,7 +267,7 @@ func TestUpdateTrackYamlFileCreatesOptionalFpcalcData(t *testing.T) {
 			if err := os.WriteFile(path, []byte(input), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			if changed, err := updateTrackYamlFile(path, []byte(input), media_file.MediaFileFpCalcData{
+			if changed, err := updateTrackYamlFile(path, []byte(input), mediafile.MediaFileFpCalcData{
 				Duration: &duration, Fingerprint: &fingerprint,
 			}); err != nil || !changed {
 				t.Fatalf("expected update, got changed=%t, err=%v", changed, err)
@@ -277,7 +277,7 @@ func TestUpdateTrackYamlFileCreatesOptionalFpcalcData(t *testing.T) {
 				t.Fatal(err)
 			}
 			var data struct {
-				MediaFileData []media_file.MediaFileData `yaml:"mediaFileData"`
+				MediaFileData []mediafile.MediaFileData `yaml:"mediaFileData"`
 			}
 			if err := yaml.Unmarshal(out, &data); err != nil {
 				t.Fatal(err)

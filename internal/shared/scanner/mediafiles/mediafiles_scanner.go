@@ -1,5 +1,5 @@
-// Package media_files scans media libraries for audio files.
-package media_files
+// Package mediafiles scans media libraries for audio files.
+package mediafiles
 
 import (
 	"io"
@@ -12,7 +12,7 @@ import (
 
 	"github.com/dhowden/tag"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/conf"
-	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/media_file"
+	"github.com/moongas-org/moongas-mediascan-go/internal/shared/types/mediafile"
 	"github.com/moongas-org/moongas-mediascan-go/internal/shared/utils"
 	"github.com/tcolgate/mp3"
 )
@@ -48,8 +48,8 @@ func getMp3Duration(path string) (duration float64) {
 	return math.Round(t*100) / 100
 }
 
-func ScanFiles(conf conf.MediascanConf) []media_file.MediaFileData {
-	var files []media_file.MediaFileData
+func ScanFiles(conf conf.MediascanConf) []mediafile.MediaFileData {
+	var files []mediafile.MediaFileData
 	countLoadFailed := 0
 	countTagsFailed := 0
 	countSkipped := 0
@@ -70,7 +70,7 @@ func ScanFiles(conf conf.MediascanConf) []media_file.MediaFileData {
 					return nil
 				}
 
-				var m media_file.MediaFileData
+				var m mediafile.MediaFileData
 				m.Path = utils.Pointer(path)
 				m.Size = utils.Pointer(info.Size())
 				m.ModTime = utils.Pointer(info.ModTime())

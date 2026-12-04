@@ -1,6 +1,6 @@
-// Package media_file defines metadata types for individual media files.
+// Package mediafile defines metadata types for individual media files.
 // It includes scanned metadata, fingerprints, and AcoustID results.
-package media_file
+package mediafile
 
 import (
 	"fmt"
